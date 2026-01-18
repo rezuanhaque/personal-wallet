@@ -1,0 +1,185 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row g-4">
+    <div class="col-md-4">
+        <div class="card text-center text-success border-success">
+            <div class="card-header">Total Balance</div>
+            <div class="card-body"><h3 class="card-title">৳{{ balance|floatformat:2 }}</h3></div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center text-primary border-primary">
+            <div class="card-header">Total Income</div>
+            <div class="card-body"><h3 class="card-title">৳{{ total_income|floatformat:2 }}</h3></div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center text-danger border-danger">
+            <div class="card-header">Total Expense</div>
+            <div class="card-body"><h3 class="card-title">৳{{ total_expenses|floatformat:2 }}</h3></div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-5 mt-4">
+    <div class="col-md-5">
+        <div class="card p-4">
+            <h4 class="mb-4">Add New Transaction</h4>
+            <!-- Form action is now 'add_transaction' -->
+            <form action="{% url 'add_transaction' %}" method="post">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label for="description" class="form-label">Description</label>
+                    <input type="text" class="form-control" id="description" name="description" 
+                     placeholder="Write a description" required>
+                </div>
+                <div class="mb-3">
+                    <label for="amount" class="form-label">Amount</label>
+                    <input type="number" step="0.01" class="form-control" id="amount" name="amount"
+                     placeholder="Enter Amount" required>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="transaction_type" class="form-label">Type</label>
+                        <!-- Type dropdown is simplified -->
+                        <select class="form-select" id="transaction_type" name="transaction_type">
+                            <option value="income">Income</option>
+                            <option value="expense">Expense</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="payment_method" class="form-label">Payment Method</label>
+                        <select class="form-select" id="payment_method" name="payment_method" required>
+                            {% for value, display in payment_methods %}
+                            <option value="{{ value }}">{{ display }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="mb-3" id="bank-account-wrapper" style="display: none;">
+                    <label for="bank_account" class="form-label">Bank Account</label>
+                    <select class="form-select" id="bank_account" name="bank_account">
+                        <option value="">Select Bank Account</option>
+                        {% for account in bank_accounts %}
+                        <option value="{{ account.id }}">{{ account.bank_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label for="date" class="form-label">Date</label>
+                    <input type="date" class="form-control" id="date" name="date" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Add Transaction</button>
+            </form>
+        </div>
+    </div>
+    <div class="col-md-7">
+        <div class="card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4 class="mb-0">Transactions</h4>
+                <div class="d-flex align-items-center">
+                    {% if filter_values %}
+                    <a href="{% url 'home' %}" class="btn btn-sm btn-outline-danger me-2">Clear</a>
+                    {% endif %}
+                    <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#filterCollapse">
+                        Filter & Search
+                    </button>
+                </div>
+            </div>
+            
+            <div class="collapse" id="filterCollapse">
+                <div class="border rounded p-3 mb-4">
+                    <form method="GET" action="{% url 'home' %}">
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <input type="text" name="q" class="form-control form-control-sm" placeholder="Search by description..." value="{{ filter_values.q }}">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="start_date" class="form-label small">Start Date</label>
+                                <input type="date" name="start_date" id="start_date" class="form-control form-control-sm" value="{{ filter_values.start_date }}">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="end_date" class="form-label small">End Date</label>
+                                <input type="date" name="end_date" id="end_date" class="form-control form-control-sm" value="{{ filter_values.end_date }}">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="min_amount" class="form-label small">Min Amount</label>
+                                <input type="number" step="0.01" name="min_amount" id="min_amount" class="form-control form-control-sm" placeholder="0.00" value="{{ filter_values.min_amount }}">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="max_amount" class="form-label small">Max Amount</label>
+                                <input type="number" step="0.01" name="max_amount" id="max_amount" class="form-control form-control-sm" placeholder="1000.00" value="{{ filter_values.max_amount }}">
+                            </div>
+                            <div class="col-12">
+                                <label for="payment_methods" class="form-label small">Payment Method</label>
+                                <select name="payment_methods" id="payment_methods" class="form-select form-select-sm" multiple size="3">
+                                    {% for value, display in payment_methods %}
+                                        <option value="{{ value }}" {% if value in filter_values.getlist.payment_methods %}selected{% endif %}>{{ display }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mt-3">
+                            <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+                            <a href="{% url 'home' %}" class="btn btn-secondary btn-sm">Clear</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <ul class="list-group list-group-flush">
+                <!-- Loop now uses 'transactions' -->
+                {% for transaction in transactions %}
+                <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                    <div>
+                        <h6 class="mb-1">{{ transaction.description }}</h6>
+                        <small class="text-muted">{{ transaction.date }} | {{ transaction.get_payment_method_display }} {% if transaction.bank_account %}({{ transaction.bank_account.bank_name }}){% endif %}</small>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <span class="fw-bold {% if transaction.transaction_type == 'income' %}text-success{% else %}text-danger{% endif %} me-3">
+                            {% if transaction.transaction_type == 'income' %}+{% else %}-{% endif %}৳{{ transaction.amount|floatformat:2 }}
+                        </span>
+                        <div class="dropdown">
+                            <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="bi bi-three-dots-vertical"></i>
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="{% url 'edit_transaction' transaction.id %}"><i class="bi bi-pencil-fill me-2"></i>Edit</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item text-danger" href="{% url 'delete_transaction' transaction.id %}"><i class="bi bi-trash-fill me-2"></i>Delete</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </li>
+                {% empty %}
+                <li class="list-group-item text-center text-muted">No transactions found.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- The JavaScript is simplified back to only handling the bank account dropdown -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const paymentMethodDropdown = document.getElementById('payment_method');
+    const bankAccountWrapper = document.getElementById('bank-account-wrapper');
+    const bankAccountDropdown = document.getElementById('bank_account');
+
+    function toggleBankAccountField() {
+        if (paymentMethodDropdown.value === 'bank') {
+            bankAccountWrapper.style.display = 'block';
+            bankAccountDropdown.required = true;
+        } else {
+            bankAccountWrapper.style.display = 'none';
+            bankAccountDropdown.required = false;
+        }
+    }
+    
+    paymentMethodDropdown.addEventListener('change', toggleBankAccountField);
+    toggleBankAccountField();
+});
+</script>
+{% endblock %}

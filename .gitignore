@@ -1,0 +1,11 @@
+# Virtual Environment
+venv/
+__pycache__/
+db.sqlite3
+
+# Django secret files
+.env
+*.pyc
+
+# Static files (if collected)
+/static/
